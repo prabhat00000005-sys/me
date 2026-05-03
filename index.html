@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Current Time & Date API Website</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #111827;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --accent: #22d3ee;
+      --border: #1f2937;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at top, #1e293b, var(--bg));
+      color: var(--text);
+      font: 16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      padding: 1.25rem;
+    }
+
+    .app {
+      width: min(700px, 100%);
+      background: color-mix(in oklab, var(--card), black 10%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.25rem;
+      box-shadow: 0 12px 30px rgb(0 0 0 / 35%);
+    }
+
+    h1 { margin-top: 0; font-size: 1.5rem; }
+    p { color: var(--muted); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      background: #0b1220;
+    }
+
+    .label { color: var(--muted); font-size: 0.9rem; margin-bottom: 0.35rem; }
+    .value { font-size: 1.15rem; font-weight: 650; }
+
+    .controls {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-top: 0.75rem;
+    }
+
+    input, button {
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      padding: 0.6rem 0.75rem;
+      font-size: 0.95rem;
+    }
+
+    input { flex: 1 1 260px; }
+
+    button {
+      background: #0b3f4a;
+      border-color: #155e75;
+      cursor: pointer;
+    }
+
+    button:hover { background: #0f4c5a; }
+
+    code {
+      display: block;
+      margin-top: 0.5rem;
+      padding: 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #020617;
+      overflow-x: auto;
+      color: #93c5fd;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <h1>Current Time & Date API Website</h1>
+    <p>Shows your local current time and date, and can fetch current time data from a timezone API.</p>
+
+    <section class="grid">
+      <article class="card">
+        <div class="label">Local Date & Time</div>
+        <div class="value" id="localNow">Loading...</div>
+      </article>
+
+      <article class="card">
+        <div class="label">Fetch Time by Timezone (WorldTimeAPI)</div>
+        <div class="controls">
+          <input id="tzInput" type="text" value="America/New_York" aria-label="Timezone" />
+          <button id="fetchBtn" type="button">Fetch</button>
+        </div>
+        <div class="value" id="apiNow">No data yet.</div>
+        <code id="apiJson" aria-live="polite">{}</code>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    const localNow = document.getElementById('localNow');
+    const tzInput = document.getElementById('tzInput');
+    const fetchBtn = document.getElementById('fetchBtn');
+    const apiNow = document.getElementById('apiNow');
+    const apiJson = document.getElementById('apiJson');
+
+    function updateLocalClock() {
+      const now = new Date();
+      localNow.textContent = now.toLocaleString(undefined, {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      });
+    }
+
+    async function fetchTimeFromApi() {
+      const timezone = tzInput.value.trim() || 'Etc/UTC';
+      apiNow.textContent = 'Loading API data...';
+      apiJson.textContent = '{}';
+
+      try {
+        const url = `https://worldtimeapi.org/api/timezone/${encodeURIComponent(timezone)}`;
+        const res = await fetch(url);
+
+        if (!res.ok) {
+          throw new Error(`API request failed: ${res.status} ${res.statusText}`);
+        }
+
+        const data = await res.json();
+        const dt = new Date(data.datetime);
+
+        apiNow.textContent = `${data.timezone}: ${dt.toLocaleString()}`;
+        apiJson.textContent = JSON.stringify({
+          timezone: data.timezone,
+          datetime: data.datetime,
+          utc_offset: data.utc_offset,
+          day_of_week: data.day_of_week,
+          day_of_year: data.day_of_year,
+          week_number: data.week_number,
+        }, null, 2);
+      } catch (err) {
+        apiNow.textContent = `Error: ${err.message}`;
+        apiJson.textContent = JSON.stringify({ error: err.message }, null, 2);
+      }
+    }
+
+    fetchBtn.addEventListener('click', fetchTimeFromApi);
+    tzInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') fetchTimeFromApi();
+    });
+
+    updateLocalClock();
+    setInterval(updateLocalClock, 1000);
+    fetchTimeFromApi();
+  </script>
+</body>
+</html>
